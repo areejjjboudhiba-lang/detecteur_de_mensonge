@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "author": "Malek Aloui, Hamza Rzig, Acef Laatiri, Arij Boudhiba - ISI Kef 3GLA",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-lcd2004", "id": "lcd", "top": -230, "left": -10, "attrs": { "pins": "i2c" } },
+    { "type": "wokwi-potentiometer", "id": "pot_bpm", "top": -20, "left": 260, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "pot_gsr", "top": 70, "left": 260, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "pot_resp", "top": 160, "left": 260, "attrs": {} },
+    { "type": "wokwi-led", "id": "led_green", "top": 280, "left": -20, "attrs": { "color": "green" } },
+    { "type": "wokwi-led", "id": "led_red", "top": 280, "left": 60, "attrs": { "color": "red" } },
+    { "type": "wokwi-resistor", "id": "r_green", "top": 230, "left": -45, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r_red", "top": 230, "left": 35, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-buzzer", "id": "bz", "top": 280, "left": 140, "attrs": { "volume": "0.1" } },
+    { "type": "wokwi-pushbutton", "id": "btn", "top": 280, "left": 230, "attrs": { "color": "blue" } }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+
+    [ "esp:GND.1", "lcd:GND", "black", [] ],
+    [ "esp:VIN", "lcd:VCC", "red", [] ],
+    [ "esp:D21", "lcd:SDA", "green", [] ],
+    [ "esp:D22", "lcd:SCL", "purple", [] ],
+
+    [ "esp:3V3", "pot_bpm:VCC", "red", [] ],
+    [ "esp:GND.2", "pot_bpm:GND", "black", [] ],
+    [ "esp:D34", "pot_bpm:SIG", "orange", [] ],
+
+    [ "esp:3V3", "pot_gsr:VCC", "red", [] ],
+    [ "esp:GND.2", "pot_gsr:GND", "black", [] ],
+    [ "esp:D35", "pot_gsr:SIG", "yellow", [] ],
+
+    [ "esp:3V3", "pot_resp:VCC", "red", [] ],
+    [ "esp:GND.2", "pot_resp:GND", "black", [] ],
+    [ "esp:D32", "pot_resp:SIG", "blue", [] ],
+
+    [ "esp:D26", "r_green:1", "green", [] ],
+    [ "r_green:2", "led_green:A", "green", [] ],
+    [ "led_green:C", "esp:GND.1", "black", [] ],
+
+    [ "esp:D27", "r_red:1", "red", [] ],
+    [ "r_red:2", "led_red:A", "red", [] ],
+    [ "led_red:C", "esp:GND.1", "black", [] ],
+
+    [ "esp:D25", "bz:2", "gold", [] ],
+    [ "bz:1", "esp:GND.1", "black", [] ],
+
+    [ "esp:D14", "btn:1.l", "cyan", [] ],
+    [ "btn:2.l", "esp:GND.1", "black", [] ]
+  ],
+  "dependencies": {}
+}

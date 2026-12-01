@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polygraphe IoT - ISI Kef</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+:root{--paper:#e8efe9;--grid:#c9d8cf;--ink:#14213d;--muted:#51607a;--panel:#f6faf7;--red:#c8372d;--blue:#1f5fa8;--green:#1e7a4c;--line:#b7c7bd}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:15px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif;
+background:var(--paper) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 24px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/24px 100%}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 24px;background:var(--ink);color:#fff}
+h1{margin:0;font:600 20px/1.2 Georgia,serif;letter-spacing:.2px}
+header small{color:#b9c4dc}
+.hdr-r{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hdr-r button{margin:0}
+.pill{padding:4px 12px;border-radius:99px;font-weight:600;font-size:13px;background:#ffffff22}
+.pill.on{background:#2e9e66}.pill.off{background:#8a93a6}
+main{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:16px;padding:16px 24px;max-width:1300px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:12px}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.panel h2{margin:0 0 8px;font:600 16px Georgia,serif}
+.verdict{text-align:center;transition:background .3s}
+.verdict.calm{border-color:var(--green)}.verdict.stress{background:#fbe3e0;border-color:var(--red)}
+.verdict .big{font:700 26px Georgia,serif}
+.gauge{position:relative;height:150px}
+.gauge .pct{position:absolute;left:0;right:0;bottom:6px;font:700 34px Georgia,serif}
+.vals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.vals b{display:block;font:700 22px Georgia,serif;font-variant-numeric:tabular-nums}
+.vals span{color:var(--muted);font-size:13px}
+.chart{height:150px;margin-bottom:8px}.chart h3{margin:0;font-size:13px;color:var(--muted);font-weight:600}
+.chart div{height:130px}
+input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:4px;font:inherit;margin-bottom:8px;background:#fff}
+button{padding:8px 12px;border:0;border-radius:4px;background:var(--ink);color:#fff;font:600 14px inherit;cursor:pointer;margin:0 6px 6px 0}
+button.alt{background:#fff;color:var(--ink);border:1px solid var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.tag{font-weight:700;padding:2px 8px;border-radius:3px}.tag.v{background:#d3eddf;color:var(--green)}.tag.u{background:#e2e6ec;color:#51607a}.tag.m{background:#f6d2cf;color:var(--red)}
+.banner{display:none;margin-bottom:12px;padding:10px 14px;background:#fff3cd;border:1px solid #e0c36b;border-radius:4px}
+.hint{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Polygraphe connecté</h1><small>ISI Kef · 3GLA · ESP32 + Flask</small></div>
+  <div class="hdr-r"><button id="bSound" class="alt">Alarme sonore : désactivée</button><span id="online" class="pill off">ESP32 hors ligne</span></div>
+</header>
+<main>
+  <section>
+    <div id="banner" class="banner">Calibration en cours : le sujet doit rester calme et immobile pendant 10 secondes.</div>
+    <div id="verdict" class="panel verdict calm">
+      <div class="big" id="stateText">En attente de données</div>
+      <div class="gauge"><canvas id="gauge"></canvas><div class="pct" id="pct">0%</div></div>
+      <div class="hint">Probabilité de mensonge (indice de stress combiné)</div>
+      <div class="vals">
+        <div><b id="vBpm">--</b><span>BPM</span></div>
+        <div><b id="vGsr">--</b><span>GSR (µS)</span></div>
+        <div><b id="vResp">--</b><span>Resp. (cycles/min)</span></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="chart"><h3>Fréquence cardiaque (BPM)</h3><div><canvas id="cBpm"></canvas></div></div>
+      <div class="chart"><h3>Conductance cutanée (µS)</h3><div><canvas id="cGsr"></canvas></div></div>
+      <div class="chart"><h3>Respiration (cycles/min)</h3><div><canvas id="cResp"></canvas></div></div>
+    </div>
+  </section>
+  <aside>
+    <div class="panel">
+      <h2>Session d'interrogatoire</h2>
+      <input id="subject" placeholder="Nom du sujet">
+      <button id="bStart">Démarrer la session</button>
+      <button id="bCal" class="alt">Calibrer le sujet</button>
+      <button id="bStop" class="alt" disabled>Terminer la session</button>
+      <input id="question" placeholder="Question à poser" disabled>
+      <button id="bAsk" disabled>Poser la question</button>
+      <button id="bAns" class="alt" disabled>Réponse terminée</button>
+      <div class="hint" id="curInfo">Calibrez le sujet, démarrez la session, puis posez vos questions.</div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>Historique</h2>
+      <table><thead><tr><th>Question</th><th>Pic de stress</th><th>Verdict</th></tr></thead><tbody id="hist"></tbody></table>
+      <p id="empty" class="hint">Aucune question posée pour l'instant.</p>
+      <button class="alt" id="bCsv" disabled>Exporter en CSV</button>
+    </div>
+  </aside>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function line(id,color,min,max){return new Chart($(id),{type:'line',data:{labels:[],datasets:[{data:[],borderColor:color,backgroundColor:color+'22',fill:true,tension:.3,pointRadius:0,borderWidth:2}]},
+ options:{animation:false,responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{display:false},y:{suggestedMin:min,suggestedMax:max,ticks:{color:'#51607a'}}}}});}
+const cB=line('cBpm','#c8372d',50,120),cG=line('cGsr','#1f5fa8',0,15),cR=line('cResp','#1e7a4c',5,40);
+const gauge=new Chart($('gauge'),{type:'doughnut',data:{datasets:[{data:[0,100],backgroundColor:['#1e7a4c','#d5e0d9'],borderWidth:0}]},
+ options:{animation:{duration:250},rotation:-90,circumference:180,cutout:'72%',plugins:{legend:{display:false},tooltip:{enabled:false}}}});
+function setSeries(c,pts,k){c.data.labels=pts.map((_,i)=>i);c.data.datasets[0].data=pts.map(p=>p[k]);c.update();}
+let questions=[];
+async function refresh(){
+  let s;try{s=await (await fetch('/api/state')).json();}catch(e){$('online').textContent='Serveur injoignable';$('online').className='pill off';return;}
+  $('online').textContent=s.online?'ESP32 en ligne':'ESP32 hors ligne';$('online').className='pill '+(s.online?'on':'off');
+  const l=s.latest;
+  if(l&&s.online){
+    const p=Math.round(l.probability||0),st=l.state;
+    $('vBpm').textContent=Math.round(l.bpm);$('vGsr').textContent=(+l.gsr).toFixed(1);$('vResp').textContent=Math.round(l.resp);
+    $('pct').textContent=p+'%';
+    gauge.data.datasets[0].data=[p,100-p];gauge.data.datasets[0].backgroundColor=[p>=50?'#c8372d':p>=30?'#d99a1e':'#1e7a4c','#d5e0d9'];gauge.update();
+    $('banner').style.display=st==='CALIBRATION'?'block':'none';
+    $('stateText').textContent=st==='STRESS'?'Stress détecté : mensonge probable':st==='CALIBRATION'?'Calibration du sujet':'Sujet calme : vérité probable';
+    $('verdict').className='panel verdict '+(st==='STRESS'?'stress':'calm');
+    if(soundOn&&st==='STRESS'&&Date.now()-lastBeep>1200){lastBeep=Date.now();beep();setTimeout(beep,250);}
+    setSeries(cB,s.points,'bpm');setSeries(cG,s.points,'gsr');setSeries(cR,s.points,'resp');
+  }
+  const a=s.session.active;
+  $('bStart').disabled=a;$('bStop').disabled=!a;$('question').disabled=!a;$('bAsk').disabled=!a;$('bAns').disabled=!s.current;
+  $('subject').disabled=a;
+  $('curInfo').textContent=s.current?'Question en cours : « '+s.current.text+' » ('+s.current.n+' mesures)':a?'Session de '+s.session.subject+' active.':'Calibrez le sujet, démarrez la session, puis posez vos questions.';
+  questions=s.questions;$('empty').style.display=questions.length?'none':'block';$('bCsv').disabled=!questions.length;
+  $('hist').innerHTML=questions.map(q=>`<tr><td>${esc(q.text)}</td><td>${q.peak_prob}%</td><td><span class="tag ${q.verdict==='Mensonge'?'m':q.verdict==='Vérité'?'v':'u'}">${q.verdict}</span></td></tr>`).join('');
+}
+$('bStart').onclick=()=>post('/api/session/start',{subject:$('subject').value||'Sujet'});
+$('bStop').onclick=()=>post('/api/session/stop');
+$('bCal').onclick=()=>post('/api/calibrate');
+$('bAsk').onclick=async()=>{const t=$('question').value.trim();if(!t)return;await post('/api/session/question',{text:t});$('question').value='';};
+$('bAns').onclick=()=>post('/api/session/answer');
+$('question').addEventListener('keydown',e=>{if(e.key==='Enter')$('bAsk').click();});
+$('bCsv').onclick=()=>{const rows=[['question','probabilite_moyenne','pic_probabilite','pourcentage_stress','verdict'],...questions.map(q=>[q.text,q.avg_prob,q.peak_prob,q.stress_ratio,q.verdict])];
+ const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='session.csv';a.click();};
+let ac=null,soundOn=false,lastBeep=0;
+function beep(){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='square';o.frequency.value=880;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.35);}
+$('bSound').onclick=()=>{soundOn=!soundOn;if(soundOn){ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();beep();}$('bSound').textContent='Alarme sonore : '+(soundOn?'activée':'désactivée');};
+setInterval(refresh,500);refresh();
+</script>
+</body>
+</html>
