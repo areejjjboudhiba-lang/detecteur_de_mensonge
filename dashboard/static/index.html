@@ -4,134 +4,434 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Polygraphe IoT - ISI Kef</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-:root{--paper:#e8efe9;--grid:#c9d8cf;--ink:#14213d;--muted:#51607a;--panel:#f6faf7;--red:#c8372d;--blue:#1f5fa8;--green:#1e7a4c;--line:#b7c7bd}
-*{box-sizing:border-box}
-body{margin:0;color:var(--ink);font:15px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif;
-background:var(--paper) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 24px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/24px 100%}
-header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 24px;background:var(--ink);color:#fff}
-h1{margin:0;font:600 20px/1.2 Georgia,serif;letter-spacing:.2px}
-header small{color:#b9c4dc}
-.hdr-r{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hdr-r button{margin:0}
-.pill{padding:4px 12px;border-radius:99px;font-weight:600;font-size:13px;background:#ffffff22}
-.pill.on{background:#2e9e66}.pill.off{background:#8a93a6}
-main{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:16px;padding:16px 24px;max-width:1300px;margin:auto}
-@media(max-width:900px){main{grid-template-columns:1fr;padding:12px}}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
-.panel h2{margin:0 0 8px;font:600 16px Georgia,serif}
-.verdict{text-align:center;transition:background .3s}
-.verdict.calm{border-color:var(--green)}.verdict.stress{background:#fbe3e0;border-color:var(--red)}
-.verdict .big{font:700 26px Georgia,serif}
-.gauge{position:relative;height:150px}
-.gauge .pct{position:absolute;left:0;right:0;bottom:6px;font:700 34px Georgia,serif}
-.vals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.vals b{display:block;font:700 22px Georgia,serif;font-variant-numeric:tabular-nums}
-.vals span{color:var(--muted);font-size:13px}
-.chart{height:150px;margin-bottom:8px}.chart h3{margin:0;font-size:13px;color:var(--muted);font-weight:600}
-.chart div{height:130px}
-input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:4px;font:inherit;margin-bottom:8px;background:#fff}
-button{padding:8px 12px;border:0;border-radius:4px;background:var(--ink);color:#fff;font:600 14px inherit;cursor:pointer;margin:0 6px 6px 0}
-button.alt{background:#fff;color:var(--ink);border:1px solid var(--ink)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-button:disabled{opacity:.4;cursor:not-allowed}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
-.tag{font-weight:700;padding:2px 8px;border-radius:3px}.tag.v{background:#d3eddf;color:var(--green)}.tag.u{background:#e2e6ec;color:#51607a}.tag.m{background:#f6d2cf;color:var(--red)}
-.banner{display:none;margin-bottom:12px;padding:10px 14px;background:#fff3cd;border:1px solid #e0c36b;border-radius:4px}
-.hint{color:var(--muted);font-size:13px}
+  :root{
+    --bg:#0b1020; --card:#121a30; --line:#1f2a48; --text:#e6ecff; --muted:#8fa0c8;
+    --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; --info:#3b82f6; --accent:#6366f1;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:15px}
+  body{padding:16px 16px 40px;max-width:1280px;margin:0 auto}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+  h1{font-size:1.25rem;margin:0;letter-spacing:.2px}
+  h1 small{display:block;color:var(--muted);font-weight:400;font-size:.78rem;margin-top:2px}
+  h2{font-size:.82rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 12px;font-weight:600}
+  .pills{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+    background:var(--card);border:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+  .pill i{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+  .pill.ok i{background:var(--ok)} .pill.bad i{background:var(--bad)}
+  .pill.warn i{background:var(--warn)} .pill.info i{background:var(--info)}
+  .pill.ok{color:var(--text)} .pill.bad{color:var(--text)}
+
+  .grid{display:grid;gap:14px}
+  .top{grid-template-columns:minmax(280px,1.1fr) 2fr}
+  .kpis{grid-template-columns:repeat(3,1fr)}
+  .charts{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:14px}
+  .ctrl{grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-top:14px}
+  @media (max-width:860px){.top{grid-template-columns:1fr}}
+  @media (max-width:520px){.kpis{grid-template-columns:1fr}}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+
+  .gaugeWrap{position:relative;height:170px;margin:0 auto;max-width:340px}
+  .gaugeVal{position:absolute;left:0;right:0;bottom:6px;text-align:center}
+  .gaugeVal b{font-size:2.4rem;line-height:1}
+  .gaugeVal span{display:block;color:var(--muted);font-size:.78rem;margin-top:4px}
+  .banner{margin-top:14px;text-align:center;padding:10px;border-radius:10px;font-weight:700;
+    letter-spacing:.04em;border:1px solid var(--line);background:#0e1529;transition:all .25s}
+  .banner.ok{background:#0f2a1c;border-color:#1c6b3c;color:#6ee7a1}
+  .banner.warn{background:#2f2208;border-color:#8a5d0a;color:#fcd34d}
+  .banner.bad{background:#341214;border-color:#9b2226;color:#fca5a5;animation:pulse 1s infinite}
+  .banner.info{background:#0f1f3d;border-color:#1d4ed8;color:#93c5fd}
+  @keyframes pulse{50%{box-shadow:0 0 0 6px #ef444422}}
+
+  .kpi .v{font-size:2rem;font-weight:700;line-height:1.1}
+  .kpi .u{font-size:.85rem;color:var(--muted);font-weight:400;margin-left:4px}
+  .kpi .b{margin-top:6px;color:var(--muted);font-size:.78rem}
+  .kpi .tag{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+
+  .chartBox{position:relative;height:190px}
+
+  label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:5px}
+  input[type=text],select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);
+    background:#0d1428;color:var(--text);font-size:.95rem;outline:none}
+  input[type=text]:focus,select:focus{border-color:var(--accent)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .row>*{flex:1 1 auto}
+  button{cursor:pointer;border:1px solid var(--line);background:#1a2442;color:var(--text);
+    padding:10px 14px;border-radius:10px;font-size:.9rem;font-weight:600;transition:filter .15s,opacity .15s}
+  button:hover:not(:disabled){filter:brightness(1.2)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);border-color:var(--accent)}
+  button.danger{background:#7f1d1d;border-color:#991b1b}
+  button.good{background:#14532d;border-color:#166534}
+  .bar{height:8px;border-radius:99px;background:#0d1428;border:1px solid var(--line);overflow:hidden;margin-top:12px}
+  .bar>div{height:100%;width:0;background:var(--accent);transition:width .25s linear}
+  .hint{color:var(--muted);font-size:.8rem;margin-top:8px;min-height:1.2em}
+
+  .tableWrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:.88rem;min-width:620px}
+  th,td{padding:9px 8px;text-align:left;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}
+  td.q{max-width:340px;word-break:break-word}
+  .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.75rem;font-weight:700}
+  .badge.VERITE{background:#14532d;color:#86efac}
+  .badge.MENSONGE{background:#7f1d1d;color:#fecaca}
+  .badge.INCERTAIN{background:#78350f;color:#fde68a}
+  .badge.SANS_DONNEES,.badge.EN_COURS{background:#243052;color:#c7d2fe}
+  .mini{padding:4px 9px;font-size:.78rem;border-radius:8px}
+  .head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+  .head h2{margin:0}
+  .sum{display:flex;gap:8px;flex-wrap:wrap}
+  .empty{color:var(--muted);text-align:center;padding:22px 0}
+  footer{color:var(--muted);font-size:.74rem;margin-top:22px;text-align:center;line-height:1.5}
+  a.btnlink{text-decoration:none;display:inline-block}
 </style>
 </head>
 <body>
+<div id="warn" style="display:none;margin-bottom:14px;padding:12px 14px;border-radius:10px;background:#341214;border:1px solid #9b2226;color:#fecaca;font-size:.9rem"></div>
+
 <header>
-  <div><h1>Polygraphe connecté</h1><small>ISI Kef · 3GLA · ESP32 + Flask</small></div>
-  <div class="hdr-r"><button id="bSound" class="alt">Alarme sonore : désactivée</button><span id="online" class="pill off">ESP32 hors ligne</span></div>
+  <h1>Détecteur de mensonge connecté
+    <small>ISI Kef · 3GLA · Malek Aloui, Hamza Rzig, Acef Laatiri, Arij Boudhiba</small>
+  </h1>
+  <div class="pills">
+    <span class="pill" id="pillConn"><i></i><span>Flux : connexion…</span></span>
+    <span class="pill" id="pillDev"><i></i><span>ESP32 : hors ligne</span></span>
+  </div>
 </header>
-<main>
-  <section>
-    <div id="banner" class="banner">Calibration en cours : le sujet doit rester calme et immobile pendant 10 secondes.</div>
-    <div id="verdict" class="panel verdict calm">
-      <div class="big" id="stateText">En attente de données</div>
-      <div class="gauge"><canvas id="gauge"></canvas><div class="pct" id="pct">0%</div></div>
-      <div class="hint">Probabilité de mensonge (indice de stress combiné)</div>
-      <div class="vals">
-        <div><b id="vBpm">--</b><span>BPM</span></div>
-        <div><b id="vGsr">--</b><span>GSR (µS)</span></div>
-        <div><b id="vResp">--</b><span>Resp. (cycles/min)</span></div>
+
+<section class="grid top">
+  <div class="card">
+    <h2>Probabilité de mensonge / niveau de stress</h2>
+    <div class="gaugeWrap">
+      <canvas id="gauge"></canvas>
+      <div class="gaugeVal"><b id="gaugeNum">0%</b><span id="gaugeSub">en attente de données</span></div>
+    </div>
+    <div class="banner info" id="banner">EN ATTENTE</div>
+  </div>
+
+  <div class="grid kpis">
+    <div class="card kpi">
+      <h2><span class="tag" style="background:#ef4444"></span>Fréquence cardiaque</h2>
+      <div class="v"><span id="kBpm">--</span><span class="u">BPM</span></div>
+      <div class="b">Baseline : <span id="bBpm">--</span> BPM</div>
+    </div>
+    <div class="card kpi">
+      <h2><span class="tag" style="background:#06b6d4"></span>Conductance cutanée</h2>
+      <div class="v"><span id="kGsr">--</span><span class="u">µS</span></div>
+      <div class="b">Baseline : <span id="bGsr">--</span> µS</div>
+    </div>
+    <div class="card kpi">
+      <h2><span class="tag" style="background:#a78bfa"></span>Respiration</h2>
+      <div class="v"><span id="kResp">--</span><span class="u">cycl/min</span></div>
+      <div class="b">Baseline : <span id="bResp">--</span> cycl/min</div>
+    </div>
+  </div>
+</section>
+
+<section class="grid charts">
+  <div class="card"><h2>BPM</h2><div class="chartBox"><canvas id="cBpm"></canvas></div></div>
+  <div class="card"><h2>GSR · conductance cutanée</h2><div class="chartBox"><canvas id="cGsr"></canvas></div></div>
+  <div class="card"><h2>Respiration (cycles/min)</h2><div class="chartBox"><canvas id="cResp"></canvas></div></div>
+</section>
+
+<section class="grid ctrl">
+  <div class="card">
+    <h2>1 · Session &amp; calibration</h2>
+    <label for="subject">Nom du sujet</label>
+    <input type="text" id="subject" placeholder="Ex. : Sujet A" maxlength="60">
+    <div class="row">
+      <button class="primary" id="btnStart">Démarrer la session</button>
+      <button class="danger" id="btnStop" disabled>Terminer</button>
+    </div>
+    <div class="row">
+      <button id="btnCalib">Calibrer le sujet (10 s)</button>
+      <button id="btnStress" style="display:none">Simuler un pic de stress</button>
+    </div>
+    <div class="hint" id="sessInfo">Aucune session. Calibrez le sujet au calme avant la première question.</div>
+  </div>
+
+  <div class="card">
+    <h2>2 · Interrogatoire</h2>
+    <label for="qText">Question posée</label>
+    <input type="text" id="qText" placeholder="Ex. : Avez-vous pris la clé ?" maxlength="200">
+    <div class="row">
+      <div style="flex:0 0 130px">
+        <select id="qWindow" aria-label="Durée de la réponse">
+          <option value="8">8 s</option><option value="10" selected>10 s</option>
+          <option value="15">15 s</option><option value="20">20 s</option>
+        </select>
       </div>
+      <button class="primary" id="btnAsk" disabled>Poser la question</button>
+      <button id="btnEnd" disabled>Terminer</button>
     </div>
-    <div class="panel" style="margin-top:16px">
-      <div class="chart"><h3>Fréquence cardiaque (BPM)</h3><div><canvas id="cBpm"></canvas></div></div>
-      <div class="chart"><h3>Conductance cutanée (µS)</h3><div><canvas id="cGsr"></canvas></div></div>
-      <div class="chart"><h3>Respiration (cycles/min)</h3><div><canvas id="cResp"></canvas></div></div>
+    <div class="bar"><div id="qBar"></div></div>
+    <div class="hint" id="qInfo">Démarrez une session pour commencer.</div>
+  </div>
+</section>
+
+<section class="card" style="margin-top:14px">
+  <div class="head">
+    <h2>3 · Historique questions / réponses</h2>
+    <div class="sum">
+      <span class="badge VERITE">Vérité : <span id="sV">0</span></span>
+      <span class="badge INCERTAIN">Incertain : <span id="sI">0</span></span>
+      <span class="badge MENSONGE">Mensonge : <span id="sM">0</span></span>
+      <a class="btnlink" href="/api/session/export.csv"><button class="mini">Exporter CSV</button></a>
     </div>
-  </section>
-  <aside>
-    <div class="panel">
-      <h2>Session d'interrogatoire</h2>
-      <input id="subject" placeholder="Nom du sujet">
-      <button id="bStart">Démarrer la session</button>
-      <button id="bCal" class="alt">Calibrer le sujet</button>
-      <button id="bStop" class="alt" disabled>Terminer la session</button>
-      <input id="question" placeholder="Question à poser" disabled>
-      <button id="bAsk" disabled>Poser la question</button>
-      <button id="bAns" class="alt" disabled>Réponse terminée</button>
-      <div class="hint" id="curInfo">Calibrez le sujet, démarrez la session, puis posez vos questions.</div>
-    </div>
-    <div class="panel" style="margin-top:16px">
-      <h2>Historique</h2>
-      <table><thead><tr><th>Question</th><th>Pic de stress</th><th>Verdict</th></tr></thead><tbody id="hist"></tbody></table>
-      <p id="empty" class="hint">Aucune question posée pour l'instant.</p>
-      <button class="alt" id="bCsv" disabled>Exporter en CSV</button>
-    </div>
-  </aside>
-</main>
-<script>
-const $=id=>document.getElementById(id);
-const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function line(id,color,min,max){return new Chart($(id),{type:'line',data:{labels:[],datasets:[{data:[],borderColor:color,backgroundColor:color+'22',fill:true,tension:.3,pointRadius:0,borderWidth:2}]},
- options:{animation:false,responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{display:false},y:{suggestedMin:min,suggestedMax:max,ticks:{color:'#51607a'}}}}});}
-const cB=line('cBpm','#c8372d',50,120),cG=line('cGsr','#1f5fa8',0,15),cR=line('cResp','#1e7a4c',5,40);
-const gauge=new Chart($('gauge'),{type:'doughnut',data:{datasets:[{data:[0,100],backgroundColor:['#1e7a4c','#d5e0d9'],borderWidth:0}]},
- options:{animation:{duration:250},rotation:-90,circumference:180,cutout:'72%',plugins:{legend:{display:false},tooltip:{enabled:false}}}});
-function setSeries(c,pts,k){c.data.labels=pts.map((_,i)=>i);c.data.datasets[0].data=pts.map(p=>p[k]);c.update();}
-let questions=[];
-async function refresh(){
-  let s;try{s=await (await fetch('/api/state')).json();}catch(e){$('online').textContent='Serveur injoignable';$('online').className='pill off';return;}
-  $('online').textContent=s.online?'ESP32 en ligne':'ESP32 hors ligne';$('online').className='pill '+(s.online?'on':'off');
-  const l=s.latest;
-  if(l&&s.online){
-    const p=Math.round(l.probability||0),st=l.state;
-    $('vBpm').textContent=Math.round(l.bpm);$('vGsr').textContent=(+l.gsr).toFixed(1);$('vResp').textContent=Math.round(l.resp);
-    $('pct').textContent=p+'%';
-    gauge.data.datasets[0].data=[p,100-p];gauge.data.datasets[0].backgroundColor=[p>=50?'#c8372d':p>=30?'#d99a1e':'#1e7a4c','#d5e0d9'];gauge.update();
-    $('banner').style.display=st==='CALIBRATION'?'block':'none';
-    $('stateText').textContent=st==='STRESS'?'Stress détecté : mensonge probable':st==='CALIBRATION'?'Calibration du sujet':'Sujet calme : vérité probable';
-    $('verdict').className='panel verdict '+(st==='STRESS'?'stress':'calm');
-    if(soundOn&&st==='STRESS'&&Date.now()-lastBeep>1200){lastBeep=Date.now();beep();setTimeout(beep,250);}
-    setSeries(cB,s.points,'bpm');setSeries(cG,s.points,'gsr');setSeries(cR,s.points,'resp');
+  </div>
+  <div class="tableWrap">
+    <table>
+      <thead><tr><th>#</th><th>Question</th><th>Heure</th><th>Score moy.</th><th>Pic</th><th>Verdict</th><th>Corriger</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="emptyRows">Aucune question posée pour le moment.</div>
+  </div>
+</section>
+
+<footer>
+  Projet pédagogique : le score est un indicateur de stress physiologique, pas une preuve de mensonge.
+  Le polygraphe n'a pas de valeur scientifique ni judiciaire établie.
+</footer>
+
+<script>(() => {
+  const $ = s => document.querySelector(s);
+  const css = getComputedStyle(document.documentElement);
+  const C = n => css.getPropertyValue(n).trim();
+  const MUTED = C("--muted"), GRID = "#1f2a48";
+  const MAXPTS = 60;
+  function showWarn(t){ const w=$("#warn"); w.textContent=t; w.style.display="block"; }
+  if (location.protocol === "file:") {
+    showWarn("Cette page est ouverte directement depuis le disque (file://). Lancez le serveur (python app.py) puis ouvrez http://localhost:5000 dans le navigateur.");
   }
-  const a=s.session.active;
-  $('bStart').disabled=a;$('bStop').disabled=!a;$('question').disabled=!a;$('bAsk').disabled=!a;$('bAns').disabled=!s.current;
-  $('subject').disabled=a;
-  $('curInfo').textContent=s.current?'Question en cours : « '+s.current.text+' » ('+s.current.n+' mesures)':a?'Session de '+s.session.subject+' active.':'Calibrez le sujet, démarrez la session, puis posez vos questions.';
-  questions=s.questions;$('empty').style.display=questions.length?'none':'block';$('bCsv').disabled=!questions.length;
-  $('hist').innerHTML=questions.map(q=>`<tr><td>${esc(q.text)}</td><td>${q.peak_prob}%</td><td><span class="tag ${q.verdict==='Mensonge'?'m':q.verdict==='Vérité'?'v':'u'}">${q.verdict}</span></td></tr>`).join('');
-}
-$('bStart').onclick=()=>post('/api/session/start',{subject:$('subject').value||'Sujet'});
-$('bStop').onclick=()=>post('/api/session/stop');
-$('bCal').onclick=()=>post('/api/calibrate');
-$('bAsk').onclick=async()=>{const t=$('question').value.trim();if(!t)return;await post('/api/session/question',{text:t});$('question').value='';};
-$('bAns').onclick=()=>post('/api/session/answer');
-$('question').addEventListener('keydown',e=>{if(e.key==='Enter')$('bAsk').click();});
-$('bCsv').onclick=()=>{const rows=[['question','probabilite_moyenne','pic_probabilite','pourcentage_stress','verdict'],...questions.map(q=>[q.text,q.avg_prob,q.peak_prob,q.stress_ratio,q.verdict])];
- const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='session.csv';a.click();};
-let ac=null,soundOn=false,lastBeep=0;
-function beep(){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='square';o.frequency.value=880;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.35);}
-$('bSound').onclick=()=>{soundOn=!soundOn;if(soundOn){ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();beep();}$('bSound').textContent='Alarme sonore : '+(soundOn?'activée':'désactivée');};
-setInterval(refresh,500);refresh();
+
+  const STATES = {
+    CALME:       {label: "CALME - VÉRITÉ PROBABLE", cls: "ok"},
+    STRESS:      {label: "STRESS DÉTECTÉ",          cls: "warn"},
+    MENSONGE:    {label: "STRESS / MENSONGE DÉTECTÉ", cls: "bad"},
+    CALIBRATION: {label: "CALIBRATION EN COURS…",   cls: "info"}
+  };
+  const VERDICTS = {VERITE: "Vérité", MENSONGE: "Mensonge", INCERTAIN: "Incertain",
+                    SANS_DONNEES: "Sans données", EN_COURS: "En cours…"};
+
+  let session = null, offset = 0, lastTs = 0, lastRx = 0, connected = false;
+
+  function mkLine(id, color, min, max) {
+    return new Chart($(id), {
+      type: "line",
+      data: {labels: [], datasets: [
+        {label: "Mesure", data: [], borderColor: color, backgroundColor: color + "22",
+         fill: true, tension: .35, pointRadius: 0, borderWidth: 2},
+        {label: "Baseline", data: [], borderColor: MUTED, borderDash: [6, 6],
+         pointRadius: 0, borderWidth: 1, fill: false}
+      ]},
+      options: {
+        animation: false, responsive: true, maintainAspectRatio: false,
+        interaction: {intersect: false, mode: "index"},
+        plugins: {legend: {display: false}},
+        scales: {
+          x: {ticks: {color: MUTED, maxTicksLimit: 5, maxRotation: 0}, grid: {color: GRID}},
+          y: {suggestedMin: min, suggestedMax: max, ticks: {color: MUTED}, grid: {color: GRID}}
+        }
+      }
+    });
+  }
+  const chBpm  = mkLine("#cBpm",  "#ef4444", 50, 120);
+  const chGsr  = mkLine("#cGsr",  "#06b6d4", 0, 12);
+  const chResp = mkLine("#cResp", "#a78bfa", 8, 26);
+
+  const gauge = new Chart($("#gauge"), {
+    type: "doughnut",
+    data: {datasets: [{data: [0, 100], backgroundColor: [C("--ok"), "#0d1428"], borderWidth: 0}]},
+    options: {
+      rotation: -90, circumference: 180, cutout: "76%",
+      responsive: true, maintainAspectRatio: false, animation: {duration: 350},
+      plugins: {legend: {display: false}, tooltip: {enabled: false}}
+    }
+  });
+
+  function fmtTime(ts) { return new Date(ts * 1000).toLocaleTimeString("fr-FR"); }
+
+  function pushPoint(chart, label, val, base) {
+    chart.data.labels.push(label);
+    chart.data.datasets[0].data.push(val);
+    chart.data.datasets[1].data.push(base);
+    if (chart.data.labels.length > MAXPTS) {
+      chart.data.labels.shift();
+      chart.data.datasets.forEach(d => d.data.shift());
+    }
+    chart.update("none");
+  }
+
+  function onSample(s) {
+    const t = fmtTime(s.ts), b = s.base || {};
+    pushPoint(chBpm,  t, s.bpm,  b.bpm  ?? null);
+    pushPoint(chGsr,  t, s.gsr,  b.gsr  ?? null);
+    pushPoint(chResp, t, s.resp, b.resp ?? null);
+
+    $("#kBpm").textContent  = Math.round(s.bpm);
+    $("#kGsr").textContent  = s.gsr.toFixed(1);
+    $("#kResp").textContent = Math.round(s.resp);
+    $("#bBpm").textContent  = b.bpm  != null ? b.bpm.toFixed(0)  : "--";
+    $("#bGsr").textContent  = b.gsr  != null ? b.gsr.toFixed(1)  : "--";
+    $("#bResp").textContent = b.resp != null ? b.resp.toFixed(0) : "--";
+
+    const st = STATES[s.state] || STATES.CALME;
+    const calib = s.state === "CALIBRATION";
+    const score = calib ? 0 : s.score;
+    const col = calib ? C("--info") : score >= 55 ? C("--bad") : score >= 30 ? C("--warn") : C("--ok");
+    gauge.data.datasets[0].data = [score, 100 - score];
+    gauge.data.datasets[0].backgroundColor = [col, "#0d1428"];
+    gauge.update();
+    $("#gaugeNum").textContent = calib ? "--" : Math.round(score) + "%";
+    $("#gaugeSub").textContent = calib ? "calibration de la baseline" : "score de stress pondéré";
+    $("#banner").className = "banner " + st.cls;
+    $("#banner").textContent = st.label;
+  }
+
+  function setPill(id, cls, text) {
+    const el = $(id); el.className = "pill " + cls; el.lastElementChild.textContent = text;
+  }
+  setInterval(() => {
+    const online = lastRx && (Date.now() - lastRx) < 4500;
+    setPill("#pillDev", online ? "ok" : "bad", online ? "ESP32 : en ligne" : (lastRx ? "ESP32 : hors ligne" : "ESP32 : aucune donnée reçue"));
+    if (!online && lastRx) {
+      $("#banner").className = "banner info"; $("#banner").textContent = "APPAREIL HORS LIGNE";
+    }
+  }, 1000);
+
+  function el(tag, props = {}, ...kids) {
+    const e = Object.assign(document.createElement(tag), props);
+    kids.forEach(k => e.append(k)); return e;
+  }
+
+  async function api(path, body) {
+    try {
+      const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"},
+                                   body: JSON.stringify(body || {})});
+      return await r.json();
+    } catch (e) { showWarn("Serveur injoignable. Vérifiez que app.py tourne et ouvrez http://localhost:5000."); return {ok: false, error: "Serveur injoignable"}; }
+  }
+
+  function renderSession() {
+    const active = !!(session && session.active);
+    const openQ = session && session.questions.find(q => q.status === "EN_COURS");
+    $("#btnStart").disabled = active;
+    $("#btnStop").disabled = !active;
+    $("#btnAsk").disabled = !active;
+    $("#btnEnd").disabled = !openQ;
+    $("#subject").disabled = active;
+    if (session) {
+      $("#sessInfo").textContent = (active ? "Session en cours : " : "Session terminée : ") +
+        session.subject + " · " + session.questions.length + " question(s)";
+    }
+
+    const qs = session ? session.questions : [];
+    $("#emptyRows").style.display = qs.length ? "none" : "block";
+    const tb = $("#rows"); tb.replaceChildren();
+    let v = 0, m = 0, i = 0;
+    qs.slice().reverse().forEach(q => {
+      if (q.verdict === "VERITE") v++; else if (q.verdict === "MENSONGE") m++; else if (q.verdict === "INCERTAIN") i++;
+      const key = q.status === "EN_COURS" ? "EN_COURS" : q.verdict;
+      const badge = el("span", {className: "badge " + key,
+        textContent: VERDICTS[key] + (q.manual ? " ✎" : "")});
+      const fix = el("td");
+      if (q.status === "TERMINEE") {
+        [["VERITE", "V", "good"], ["INCERTAIN", "?", ""], ["MENSONGE", "M", "danger"]].forEach(([val, txt, cls]) => {
+          const b = el("button", {className: "mini " + cls, textContent: txt, title: VERDICTS[val]});
+          b.style.marginRight = "4px";
+          b.onclick = () => api("/api/question/" + q.id + "/override", {verdict: val});
+          fix.append(b);
+        });
+      }
+      tb.append(el("tr", {},
+        el("td", {textContent: q.id}),
+        el("td", {className: "q", textContent: q.text}),
+        el("td", {textContent: fmtTime(q.t_start)}),
+        el("td", {textContent: q.avg != null ? q.avg + "%" : "--"}),
+        el("td", {textContent: q.peak != null ? q.peak + "%" : "--"}),
+        el("td", {}, badge), fix));
+    });
+    $("#sV").textContent = v; $("#sI").textContent = i; $("#sM").textContent = m;
+  }
+
+  setInterval(() => {
+    const q = session && session.questions.find(x => x.status === "EN_COURS");
+    if (!q) {
+      $("#qBar").style.width = "0";
+      $("#qInfo").textContent = session && session.active
+        ? "Prêt. Posez la question puis laissez le sujet répondre."
+        : "Démarrez une session pour commencer.";
+      return;
+    }
+    const el_ = Date.now() / 1000 + offset - q.t_start;
+    $("#qBar").style.width = Math.min(100, el_ / q.window * 100) + "%";
+    $("#qInfo").textContent = "Enregistrement de la réponse… " + Math.max(0, Math.ceil(q.window - el_)) + " s";
+  }, 250);
+
+  $("#btnStart").onclick = async () => {
+    const r = await api("/api/session/start", {subject: $("#subject").value});
+    if (!r.ok) alert(r.error || "Erreur"); else { session = r.session; renderSession(); }
+  };
+  $("#btnStop").onclick = async () => { const r = await api("/api/session/stop"); if (r.ok) { session = r.session; renderSession(); } };
+  $("#btnCalib").onclick = async () => {
+    await api("/api/calibrate");
+    $("#sessInfo").textContent = "Commande de calibration envoyée : prochaine réponse de l'ESP32 (≤ 1 s).";
+  };
+  async function ask() {
+    const text = $("#qText").value.trim();
+    if (!text || $("#btnAsk").disabled) return;
+    const r = await api("/api/question/start", {text, window: +$("#qWindow").value});
+    if (r.ok) $("#qText").value = ""; else alert(r.error || "Erreur");
+  }
+  $("#btnAsk").onclick = ask;
+  $("#qText").addEventListener("keydown", e => { if (e.key === "Enter") ask(); });
+  $("#btnEnd").onclick = () => api("/api/question/stop");
+
+  let stressOn = false;
+  $("#btnStress").onclick = async () => {
+    stressOn = !stressOn;
+    await api("/api/demo/stress", {on: stressOn});
+    $("#btnStress").textContent = stressOn ? "Retour au calme" : "Simuler un pic de stress";
+  };
+
+  function onSnapshot(snap) {
+    offset = snap.server_time - Date.now() / 1000;
+    const s = snap.sample;
+    if (s && s.ts !== lastTs) {
+      lastTs = s.ts;
+      if (snap.server_time - s.ts < 4) lastRx = Date.now();
+      onSample(s);
+    }
+    session = snap.session;
+    renderSession();
+  }
+
+  function connect() {
+    const es = new EventSource("/api/stream");
+    es.onopen = () => setPill("#pillConn", "ok", "Flux : connecté");
+    es.onmessage = e => onSnapshot(JSON.parse(e.data));
+    es.onerror = () => setPill("#pillConn", "bad", "Flux : serveur injoignable");
+  }
+
+  async function init() {
+    try {
+      const cfg = await (await fetch("/api/config")).json();
+      if (cfg.demo) $("#btnStress").style.display = "";
+      const h = await (await fetch("/api/history?n=" + MAXPTS)).json();
+      h.samples.forEach(onSample);
+      if (h.samples.length) lastTs = h.samples[h.samples.length - 1].ts;
+    } catch (e) {   }
+    renderSession();
+    connect();
+  }
+  init();
+})();
 </script>
 </body>
 </html>
